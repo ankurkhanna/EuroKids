@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101b2d"><title>EuroKids Racing</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2d;font-family:system-ui,Arial;color:#fff;touch-action:none}
+#game{display:block;width:100vw;height:100vh}
+#hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;font-weight:900;text-shadow:0 2px 4px #0008;font-size:clamp(14px,2.4vw,22px)}
+.pill{background:#152c49d9;border:1px solid #ffffff35;border-radius:20px;padding:7px 13px}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#081426b8;padding:18px}
+.panel{max-width:520px;width:100%;text-align:center;background:linear-gradient(145deg,#1d4770,#142b4b);border:2px solid #ffffff38;border-radius:26px;padding:25px;box-shadow:0 18px 70px #0008}
+h1{font-size:clamp(34px,8vw,58px);margin:0 0 5px;color:#ffe66d;letter-spacing:1px}p{line-height:1.45;color:#e3efff}
+button{border:0;border-radius:18px;background:#ffe66d;color:#18253b;font-size:20px;font-weight:900;padding:13px 28px;margin-top:8px;box-shadow:0 5px 0 #c69d32}
+#controls{position:fixed;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}
+.ctrl{pointer-events:auto;width:76px;height:66px;border-radius:20px;border:2px solid #ffffff55;background:#17385fc9;color:white;font-size:30px;font-weight:900;touch-action:none}
+.small{font-size:13px;opacity:.85}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="pill">⭐ <span id="score">0</span></div><div class="pill">🏁 <span id="distance">0</span> m</div><div class="pill">❤️ <span id="lives">3</span></div></div>
+<div id="controls"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+<div id="overlay"><div class="panel"><h1>EUROKIDS</h1><div style="font-size:42px">🏎️💨🏆</div><p><b>Ready, set, race!</b><br>Swipe or use the arrow buttons to dodge traffic. Collect stars and see how far you can go!</p><p class="small">No ads • No internet needed • Just fun driving</p><button id="start">START RACING</button></div></div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const scoreEl=document.getElementById('score'),distEl=document.getElementById('distance'),lifeEl=document.getElementById('lives'),overlay=document.getElementById('overlay'),startBtn=document.getElementById('start');
+let W,H,dpr,roadX,roadW,laneW,player,traffic,stars,score,distance,lives,speed,frame,running=false,held=0,last=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);roadW=Math.min(W*.78,500);roadX=(W-roadW)/2;laneW=roadW/3;if(player)player.x=roadX+laneW*(player.lane+.5)}
+addEventListener('resize',resize);resize();
+function reset(){score=0;distance=0;lives=3;speed=4;frame=0;traffic=[];stars=[];player={lane:1,x:roadX+laneW*1.5,y:H*.78};updateHud()}
+function updateHud(){scoreEl.textContent=score;distEl.textContent=Math.floor(distance);lifeEl.textContent=lives}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function car(x,y,color,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);rounded(-17,-29,34,58,9,color);rounded(-12,-22,24,17,5,'#bdeaff');rounded(-12,7,24,12,4,'#24364a');rounded(-21,-19,5,14,2,'#111827');rounded(16,-19,5,14,2,'#111827');rounded(-21,12,5,14,2,'#111827');rounded(16,12,5,14,2,'#111827');rounded(-13,-28,8,4,2,'#fff2b0');rounded(5,-28,8,4,2,'#fff2b0');ctx.restore()}
+function drawRoad(){ctx.fillStyle='#267b4c';ctx.fillRect(0,0,W,H);for(let y=0;y<H;y+=48){ctx.fillStyle='#ffffff09';ctx.fillRect(0,y,W,24)}
+ctx.fillStyle='#353d4c';ctx.fillRect(roadX,0,roadW,H);ctx.fillStyle='#f8d66d';ctx.fillRect(roadX+5,0,5,H);ctx.fillRect(roadX+roadW-10,0,5,H);
+for(let l=1;l<3;l++){for(let y=-60+(frame*speed*.8)%90;y<H;y+=90){ctx.fillStyle='#ffffffb0';ctx.fillRect(roadX+laneW*l-2,y,4,45)}}
+}
+function draw(){ctx.clearRect(0,0,W,H);drawRoad();traffic.forEach(t=>car(t.x,t.y,t.color,.94));stars.forEach(s=>{ctx.font='27px sans-serif';ctx.textAlign='center';ctx.fillText('⭐',s.x,s.y)});car(player.x,player.y,'#ff4d6d',1.08);ctx.font='12px system-ui';ctx.fillStyle='#ffffff88';ctx.textAlign='center';ctx.fillText('EUROKIDS RACING',W/2,H-8)}
+function spawn(){let lane=Math.floor(Math.random()*3);traffic.push({lane,x:roadX+laneW*(lane+.5),y:-55,color:['#39b7ff','#ffad33','#a78bfa','#f472b6'][Math.floor(Math.random()*4)]})}
+function move(d){if(!running)return;player.lane=Math.max(0,Math.min(2,player.lane+d));player.x=roadX+laneW*(player.lane+.5)}
+function end(){running=false;overlay.style.display='flex';overlay.querySelector('h1').textContent='RACE OVER!';overlay.querySelector('p').innerHTML='You collected <b>'+score+' stars</b> and raced <b>'+Math.floor(distance)+' metres</b>!<br>Try again and beat your best run.';startBtn.textContent='RACE AGAIN'}
+function tick(ts){if(!running)return;let dt=Math.min((ts-last)/16.67||1,2);last=ts;frame+=dt;distance+=speed*.12*dt;speed=Math.min(10,4+distance/180);if(frame%Math.max(25,Math.floor(72-speed*4))<dt)spawn();
+traffic.forEach(t=>t.y+=speed*dt);stars.forEach(s=>s.y+=speed*dt);
+if(Math.random()<.018*dt)stars.push({lane:Math.floor(Math.random()*3),y:-20,x:0});stars.forEach(s=>s.x=roadX+laneW*(s.lane+.5));
+traffic=traffic.filter(t=>{if(t.y>H+60)return false;if(t.lane===player.lane&&Math.abs(t.y-player.y)<48&&!t.hit){t.hit=true;lives--;updateHud();if(lives<=0)end()}return true});
+stars=stars.filter(s=>{if(s.lane===player.lane&&Math.abs(s.y-player.y)<42){score+=1;updateHud();return false}return s.y<H+30});
+draw();if(running)requestAnimationFrame(tick)}
+function start(){reset();overlay.style.display='none';overlay.querySelector('h1').textContent='EUROKIDS';last=performance.now();running=true;requestAnimationFrame(tick)}
+startBtn.addEventListener('click',start);
+document.getElementById('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});
+document.getElementById('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key===' '&&!running)start()});
+let sx=0;addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX},{passive:true});addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>25)move(dx>0?1:-1)},{passive:true});
+draw();
+})();
+</script></body></html>
