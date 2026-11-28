@@ -1,14 +1,13 @@
-
 plugins {
     id 'com.android.application'
 }
 
 android {
-    namespace 'com.eurokids.racing'
+    namespace 'com.eurokids.game'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.eurokids.racing'
+        applicationId 'com.eurokids.game'
         minSdk 23
         targetSdk 35
         versionCode 1
